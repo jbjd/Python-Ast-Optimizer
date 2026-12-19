@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- [Refactor] Use pyproject to specify version dependencies
+
 ## [10.5.1] - 2026-10-19
 
 - [Improvement] Allow folding constants within f-strings

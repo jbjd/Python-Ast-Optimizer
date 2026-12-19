@@ -24,13 +24,6 @@ class A:
     ("source", "expected", "to_uglify"),
     [
         (
-            """def _asdf():print(1)
-a = _asdf()""",
-            """def _a():print(1)
-a=_a()""",
-            None,
-        ),
-        (
             """class A:
     def __init__(self):self.a=1
     def _asdf(self):print(1)
@@ -45,10 +38,14 @@ a=A()._a()""",
             """import _a
 def _asdf():print(1)
 def _f():print(1)
+def _hjkl():print(1)
+def _jkl():print(1)
 a = _asdf()""",
             """import _a
 def _b():print(1)
 def _f():print(1)
+def _c():print(1)
+def _d():print(1)
 a=_b()""",
             None,
         ),

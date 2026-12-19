@@ -1,7 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [10.6.0] - 2026-12-19
 
+- [Improvement] Deterministic ordering for uglifying
 - [Refactor] Use pyproject to specify version dependencies
 
 ## [10.5.1] - 2026-10-19

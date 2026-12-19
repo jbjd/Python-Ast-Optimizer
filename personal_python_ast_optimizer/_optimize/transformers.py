@@ -984,7 +984,7 @@ class Uglifier(AstTransformerBase, AstVisitorProtocol):
         name_generator = UglyNameGenerator(excludes=names)
         self._name_remapper = {
             n: new_name
-            for n in self.names_to_uglify
+            for n in sorted(self.names_to_uglify)
             if (new_name := name_generator.get_ugly_name(len(n) - 1)) is not None
         }
 
@@ -995,7 +995,7 @@ class Uglifier(AstTransformerBase, AstVisitorProtocol):
             private_functions: set[str] = PrivateFunctionAggregator().visit(node)
             private_functions_map: dict[str, str] = {
                 old_name: new_name
-                for old_name in private_functions
+                for old_name in sorted(private_functions)
                 if (new_name := private_name_generator.get_ugly_name(len(old_name) - 1))
                 is not None
             }

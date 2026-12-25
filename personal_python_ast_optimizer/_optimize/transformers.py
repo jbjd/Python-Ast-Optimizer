@@ -1,10 +1,11 @@
+# ty: ignore[unsound-assignment]
 """Transformer classes to optimize Python ASTs."""
 
 import ast
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from enum import Enum
-from typing import assert_never, override
+from typing import override
 
 from personal_python_ast_optimizer._log import get_logger
 from personal_python_ast_optimizer._optimize.base import (
@@ -37,13 +38,6 @@ class OptimizationPass(AstTransformerBase, AstVisitorProtocol):
     """Performs optimizations that may occur over multiple passes
     like constant folding or dead code elimination."""
 
-    __slots__ = (
-        "_call_finder",
-        "additional_pass_needed",
-        "fold_constants",
-        "fold_simple_function_locals",
-    )
-
     def __init__(
         self,
         fold_constants: bool,
@@ -65,7 +59,7 @@ class OptimizationPass(AstTransformerBase, AstVisitorProtocol):
         if isinstance(parsed_node, ast.JoinedStr) and all(
             isinstance(n, ast.Constant) for n in parsed_node.values
         ):
-            return ast.Constant("".join(v.value for v in parsed_node.values))  # type: ignore[attr-defined]
+            return ast.Constant("".join(v.value for v in parsed_node.values))  # ty: ignore[missing-attribute]
 
         return parsed_node
 
@@ -73,12 +67,12 @@ class OptimizationPass(AstTransformerBase, AstVisitorProtocol):
         parsed_node = self._generic_visit(node)
 
         if (
-            isinstance(node, ast.FormattedValue)
-            and isinstance(node.value, ast.Constant)
-            and node.format_spec is None
+            isinstance(parsed_node, ast.FormattedValue)
+            and isinstance(parsed_node.value, ast.Constant)
+            and parsed_node.format_spec is None
         ):
-            node.value.value = str(node.value.value)
-            return self._generic_visit(node.value)
+            parsed_node.value.value = str(parsed_node.value.value)
+            return self._generic_visit(parsed_node.value)
 
         return parsed_node
 
@@ -261,7 +255,7 @@ class OptimizationPass(AstTransformerBase, AstVisitorProtocol):
             if isinstance(parsed_node.op, ast.UAdd):
                 return parsed_node.operand
             if sys.version_info < (3, 16) and isinstance(parsed_node.op, ast.Invert):
-                return ast.Constant(~parsed_node.operand.value)  # type: ignore[operator]
+                return ast.Constant(~parsed_node.operand.value)  # ty: ignore[unsupported-operator]
 
         return parsed_node
 
@@ -321,47 +315,47 @@ class OptimizationPass(AstTransformerBase, AstVisitorProtocol):
 
         match operation:
             case ast.Add():
-                result = left_value + right_value  # type: ignore[operator]
+                result = left_value + right_value  # ty: ignore[unsupported-operator]
             case ast.Sub():
-                result = left_value - right_value  # type: ignore[operator]
+                result = left_value - right_value  # ty: ignore[unsupported-operator]
             case ast.Mult():
-                result = left_value * right_value  # type: ignore[operator]
+                result = left_value * right_value  # ty: ignore[unsupported-operator]
             case ast.Div():
-                result = left_value / right_value  # type: ignore[operator]
+                result = left_value / right_value  # ty: ignore[unsupported-operator]
             case ast.FloorDiv():
-                result = left_value // right_value  # type: ignore[operator]
+                result = left_value // right_value  # ty: ignore[unsupported-operator]
             case ast.Mod():
-                result = left_value % right_value  # type: ignore[operator]
+                result = left_value % right_value  # ty: ignore[unsupported-operator]
             case ast.Pow():
-                result = left_value**right_value  # type: ignore[operator]
+                result = left_value**right_value  # ty: ignore[unsupported-operator]
             case ast.LShift():
-                result = left_value << right_value  # type: ignore[operator]
+                result = left_value << right_value  # ty: ignore[unsupported-operator]
             case ast.RShift():
-                result = left_value >> right_value  # type: ignore[operator]
+                result = left_value >> right_value  # ty: ignore[unsupported-operator]
             case ast.BitOr():
-                result = left_value | right_value  # type: ignore[operator]
+                result = left_value | right_value  # ty: ignore[unsupported-operator]
             case ast.BitXor():
-                result = left_value ^ right_value  # type: ignore[operator]
+                result = left_value ^ right_value  # ty: ignore[unsupported-operator]
             case ast.BitAnd():
-                result = left_value & right_value  # type: ignore[operator]
+                result = left_value & right_value  # ty: ignore[unsupported-operator]
             case ast.Eq():
                 result = left_value == right_value
             case ast.NotEq():
                 result = left_value != right_value
             case ast.Lt():
-                result = left_value < right_value  # type: ignore[operator]
+                result = left_value < right_value  # ty: ignore[unsupported-operator]
             case ast.LtE():
-                result = left_value <= right_value  # type: ignore[operator]
+                result = left_value <= right_value  # ty: ignore[unsupported-operator]
             case ast.Gt():
-                result = left_value > right_value  # type: ignore[operator]
+                result = left_value > right_value  # ty: ignore[unsupported-operator]]
             case ast.GtE():
-                result = left_value >= right_value  # type: ignore[operator]
+                result = left_value >= right_value  # ty: ignore[unsupported-operator]
             case ast.Is():
                 result = left_value is right_value
             case ast.IsNot():
                 result = left_value is not right_value
             case _:  # pragma: no cover
-                assert_never(operation)  # type: ignore[arg-type]
+                raise NotImplementedError
 
         return ast.Constant(result)
 
@@ -382,22 +376,6 @@ class _SimplifyNamedTuple(Enum):
 class FirstPassOptimizer(OptimizationPass):
     """Removes All nodes that only need to be removed once and can't be
     optimized into removal later. Intened to be called once as a first pass."""
-
-    __slots__ = (
-        "_node_context",
-        "_unneeded_futures",
-        "collection_concat_to_unpack",
-        "simplify_conditional_bool_return",
-        "simplify_named_tuple",
-        "skip_asserts",
-        "skip_dangling_expressions",
-        "skip_generics_and_alias",
-        "skip_overload_functions",
-        "skip_type_hints",
-        "skip_typing_cast",
-        "skip_useless_else",
-        "tokens_to_skip",
-    )
 
     def __init__(
         self,
@@ -560,19 +538,15 @@ class FirstPassOptimizer(OptimizationPass):
 
         self._skip_decorators(node)
 
-        if (
-            self.simplify_named_tuple
-            and isinstance(node, ast.ClassDef)
-            and (
-                len(node.bases) == 1
-                and isinstance(node.bases[0], ast.Name)
-                and node.bases[0].id == "NamedTuple"
-                and not node.keywords
-                and not node.decorator_list
-                and all(
-                    isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
-                    for n in node.body
-                )
+        if self.simplify_named_tuple and (
+            len(node.bases) == 1
+            and isinstance(node.bases[0], ast.Name)
+            and node.bases[0].id == "NamedTuple"
+            and not node.keywords
+            and not node.decorator_list
+            and all(
+                isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+                for n in node.body
             )
         ):
             self.simplify_named_tuple = _SimplifyNamedTuple.FOUND
@@ -651,9 +625,9 @@ class FirstPassOptimizer(OptimizationPass):
                     all(isinstance(n, ast.Constant) for n in node.args)
                     and not node.keywords
                 ):
-                    args: list[FoldableConstant] = [n.value for n in node.args]  # type: ignore[attr-defined]
+                    args: list[FoldableConstant] = [n.value for n in node.args]  # ty: ignore[missing-attribute]
                     try:
-                        const_eval: FoldableConstant = constant_or_callable(*args)
+                        const_eval: FoldableConstant = constant_or_callable(*args)  # ty: ignore[invalid-assignment]
                     except Exception:
                         _logger.warning(
                             "Failed to call %s to get fold value",
@@ -720,9 +694,9 @@ class FirstPassOptimizer(OptimizationPass):
     def visit_TypeAlias(self, node: ast.TypeAlias) -> ast.AST | None:
         return None if self.skip_generics_and_alias else self._generic_visit(node)
 
-    # Removes duplicate passes. Super class handles adding them back if needed
-    # such as an empty if body
-    def visit_Pass(self, _: ast.Pass) -> ast.AST | None:
+    def visit_Pass(self, node: ast.Pass) -> ast.AST | None:  # noqa: ARG002
+        """Always returns None so duplicate Passes are removed. They will be added
+        back elsewhere as required."""
         return None
 
     def visit_Expr(self, node: ast.Expr) -> ast.AST | None:
@@ -747,7 +721,7 @@ class FirstPassOptimizer(OptimizationPass):
             )
         ):
             if type(parsed_node.left) is type(parsed_node.right):
-                parsed_node.left.elts += parsed_node.right.elts  # type: ignore[attr-defined]
+                parsed_node.left.elts += parsed_node.right.elts  # ty: ignore[missing-attribute]
                 return parsed_node.left
 
             if self.collection_concat_to_unpack:
@@ -755,7 +729,7 @@ class FirstPassOptimizer(OptimizationPass):
                     parsed_node.left.elts.append(ast.Starred(parsed_node.right))
                     return parsed_node.left
 
-                parsed_node.right.elts.insert(0, ast.Starred(parsed_node.left))  # type: ignore[attr-defined]
+                parsed_node.right.elts.insert(0, ast.Starred(parsed_node.left))  # ty: ignore[missing-attribute]
                 return parsed_node.right
 
         return parsed_node
@@ -773,7 +747,7 @@ class FirstPassOptimizer(OptimizationPass):
             )
 
         if isinstance(node.value, (ast.Attribute, ast.Name)):
-            node.value.no_check_fold = True  # type: ignore[union-attr]
+            node.value.no_check_fold = True  # ty: ignore[invalid-assignment]
 
         return self._generic_visit(node)
 
@@ -814,14 +788,14 @@ class FirstPassOptimizer(OptimizationPass):
         assert node.body, "Empty node body during NamedTuple simplification"
 
         defaults: list[ast.expr] = (
-            [node.body[0].value] if node.body[0].value is not None else []  # type: ignore[attr-defined]
+            [node.body[0].value] if node.body[0].value is not None else []  # ty: ignore[missing-attribute]
         )
 
         for i in range(1, len(node.body)):
-            assign: ast.AnnAssign = node.body[i]  # type: ignore[assignment]
+            assign: ast.AnnAssign = node.body[i]  # ty: ignore[invalid-assignment]
             if assign.value is not None:
                 defaults.append(assign.value)
-            elif node.body[i - 1].value is not None:  # type: ignore[attr-defined]
+            elif node.body[i - 1].value is not None:  # ty: ignore[missing-attribute]
                 raise ValueError(
                     f'namedtuple "{node.name}" has '
                     "non-default following a default field"
@@ -835,7 +809,7 @@ class FirstPassOptimizer(OptimizationPass):
             ast.Name("namedtuple"),
             [
                 ast.Constant(node.name),
-                ast.List([ast.Constant(n.target.id) for n in node.body]),  # type: ignore[attr-defined]
+                ast.List([ast.Constant(n.target.id) for n in node.body]),  # ty: ignore[missing-attribute]
             ],
             keywords,
         )
@@ -851,8 +825,6 @@ class FirstPassOptimizer(OptimizationPass):
 
 class LastPassOptimizer(AstTransformerBase, AstVisitorProtocol):
     """Removes unused import nodes from AST and other final touches."""
-
-    __slots__ = ("_names_and_attrs", "_skip_unused_imports")
 
     def __init__(
         self, skip_unused_imports: bool, imports_to_preserve: Iterable[str]
@@ -928,8 +900,6 @@ class LastPassOptimizer(AstTransformerBase, AstVisitorProtocol):
 
 
 class _FunctionLocalsFolder(AstTransformerBase, AstVisitorProtocol):
-    __slots__ = ("_folds",)
-
     def __init__(self, folds: dict[str, ast.Constant]) -> None:
         self._folds: dict[str, ast.Constant] = folds
 
@@ -962,18 +932,12 @@ class _FunctionLocalsFolder(AstTransformerBase, AstVisitorProtocol):
 class Uglifier(AstTransformerBase, AstVisitorProtocol):
     """Compresses certain tokens."""
 
-    __slots__ = (
-        "_name_remapper",
-        "names_to_uglify",
-        "shorten_private_functions",
-    )
-
     def __init__(
         self,
-        names_to_uglify: Iterable[str],
+        names_to_uglify: Collection[str],
         shorten_private_functions: bool,
     ) -> None:
-        self.names_to_uglify: Iterable[str] = names_to_uglify
+        self.names_to_uglify: Collection[str] = names_to_uglify
         self.shorten_private_functions: bool = shorten_private_functions
 
     def visit(self, node: ast.Module) -> None:
@@ -1004,7 +968,7 @@ class Uglifier(AstTransformerBase, AstVisitorProtocol):
         self._generic_visit(node)
 
     def visit_Attribute(self, node: ast.Attribute) -> ast.Attribute:
-        parsed_node: ast.Attribute = self._generic_visit(node)  # type: ignore[assignment]
+        parsed_node: ast.Attribute = self._generic_visit(node)  # ty: ignore[invalid-assignment]
 
         if parsed_node.attr in self._name_remapper:
             parsed_node.attr = self._name_remapper[parsed_node.attr]

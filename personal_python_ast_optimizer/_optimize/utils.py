@@ -63,7 +63,7 @@ class UglyNameGenerator:
         generated_name: str = "".join(permutation)
         return generated_name if self.prefix is None else self.prefix + generated_name
 
-    def _get_generator(self) -> itertools.product:
+    def _get_generator(self) -> Iterator[tuple[str, ...]]:
         return itertools.product(string.ascii_letters, repeat=self._length)
 
 
@@ -168,7 +168,7 @@ class TokensToSkipVisitCounter[T]:
 
     def has(self, key: object) -> bool:
         if key in self._tokens_to_skip:
-            self._tokens_to_skip[key] = _VISITED
+            self._tokens_to_skip[key] = _VISITED  # ty: ignore[invalid-assignment]
             return True
 
         return False
@@ -221,7 +221,7 @@ class TokensTracker:
 
     def warn_not_found_skips(self, file_name: str) -> None:
         for attribute in self.__slots__:
-            access_counter: TokensToSkipVisitCounter = getattr(self, attribute)
+            access_counter: TokensToSkipVisitCounter[Any] = getattr(self, attribute)
             not_found: str = ", ".join(access_counter.get_unvisited_tokens())
 
             if not_found != "":

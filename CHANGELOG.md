@@ -1,5 +1,10 @@
 # Changelog
 
+## [10.7.0] - 2026-12-23
+
+- [Deprecation] RegexReplacement `__iter__` removed
+- [Refactor] Use ty over mypy
+
 ## [10.6.0] - 2026-12-19
 
 - [Improvement] Deterministic ordering for uglifying

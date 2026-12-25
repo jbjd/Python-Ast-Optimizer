@@ -2,14 +2,13 @@
 
 import ast
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 from personal_python_ast_optimizer._optimize.typing import AstVisitorBaseProtocol
 
 
 class AstVisitorBase(AstVisitorBaseProtocol):
     """Base class for ast node visitors."""
-
-    __slots__ = ()
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._handle_function(node)
@@ -33,7 +32,7 @@ class AstVisitorBase(AstVisitorBaseProtocol):
             elif isinstance(value, ast.AST):
                 self._visit(value)
 
-    def _traverse_body(self, body: Sequence[ast.AST]) -> None:
+    def _traverse_body(self, body: Sequence[Any]) -> None:
         for item in body:
             if isinstance(item, ast.AST):
                 self._visit(item)
@@ -42,20 +41,18 @@ class AstVisitorBase(AstVisitorBaseProtocol):
 class AstTransformerBase(AstVisitorBaseProtocol):
     """Base class for ast node transformers."""
 
-    __slots__ = ()
-
-    def _visit(self, node: ast.AST) -> ast.AST | None:
+    def _visit(self, node: ast.AST) -> ast.AST | list[ast.AST] | None:
         """Visits `node`."""
         method = "visit_" + node.__class__.__name__
         visitor = getattr(self, method, self._generic_visit)
-        return visitor(node)
+        return visitor(node)  # ty: ignore[unsound-return]
 
     def _generic_visit(self, node: ast.AST) -> ast.AST:
         for field, old_value in ast.iter_fields(node):
             if isinstance(old_value, list):
                 new_nodes: list[ast.AST] = []
                 for value in self._alter_node_list_visit_order(old_value):
-                    new_node: ast.AST | None
+                    new_node: ast.AST | list[ast.AST] | None
                     if isinstance(value, ast.AST):
                         new_node = self._visit(value)
                         if new_node is None:
@@ -66,7 +63,7 @@ class AstTransformerBase(AstVisitorBaseProtocol):
                             )
                             continue
                     else:
-                        new_node = value
+                        new_node = value  # ty: ignore[unsound-assignment]
 
                     self._add_node_to_body(new_nodes, new_node)
 
@@ -89,7 +86,7 @@ class AstTransformerBase(AstVisitorBaseProtocol):
         return node
 
     @staticmethod
-    def _alter_node_list_visit_order(ast_list: list[ast.AST]) -> Iterable[ast.AST]:
+    def _alter_node_list_visit_order(ast_list: list[Any]) -> Iterable[Any]:
         """Allows the list of nodes to be altered so orderings other then first to last
         can be done by sub-classes.
 

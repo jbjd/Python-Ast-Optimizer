@@ -1,7 +1,7 @@
 """Minifier for Python ASTs."""
 
 import ast
-from ast import _Precedence  # type: ignore[attr-defined]
+from ast import _Precedence  # ty: ignore[missing-module-member]
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from typing import Literal, LiteralString
@@ -51,7 +51,7 @@ _ast_operators_to_strip: list[str] = [
 ]
 
 
-class MinifyUnparser(ast._Unparser):  # type: ignore[misc, name-defined]
+class MinifyUnparser(ast._Unparser):  # ty: ignore[missing-attribute]
     """Turns a Python AST into source code in a minfied format."""
 
     __slots__ = (
@@ -101,7 +101,7 @@ class MinifyUnparser(ast._Unparser):  # type: ignore[misc, name-defined]
             case _:
                 self.write(";" + text)
 
-    def fill_literal(self, text: LiteralString) -> None:
+    def fill_literal(self, text: str) -> None:
         """Adds text to source without an additional parsing. Only use when text is
         known to contain no extra whitespace."""
         match self._get_line_splitter():
@@ -112,7 +112,7 @@ class MinifyUnparser(ast._Unparser):  # type: ignore[misc, name-defined]
             case _:
                 self._source.append(";" + text)
 
-    def fill_literal_new_line(self, text: LiteralString) -> None:
+    def fill_literal_new_line(self, text: str) -> None:
         self.maybe_newline()
         self._source.append("\t" * self._indent + text)
 
@@ -182,8 +182,8 @@ class MinifyUnparser(ast._Unparser):  # type: ignore[misc, name-defined]
 
     def _traverse_node(self, node: ast.AST) -> None:
         method: str = "visit_" + node.__class__.__name__
-        visitor: Callable = getattr(self, method, self.generic_visit)  # type: ignore[assignment]
-        return visitor(node)
+        visitor: Callable = getattr(self, method, self.generic_visit)  # ty: ignore[missing-type-argument]
+        visitor(node)
 
     def traverse(self, node: list[ast.stmt] | ast.AST) -> None:
         if isinstance(node, list):
@@ -268,7 +268,7 @@ class MinifyUnparser(ast._Unparser):  # type: ignore[misc, name-defined]
         self.fill_literal("from ")
         if node.level > 0:
             self._source.append("." * node.level)
-        if node.module:
+        if node.module is not None:
             self._source.append(node.module)
         self._source.append(" import ")
         self._traverse_comma_delimitated_body(node.names)

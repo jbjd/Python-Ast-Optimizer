@@ -1,6 +1,6 @@
 """Config files for running the AST optimizer."""
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from enum import Enum
 from typing import Literal
 
@@ -197,10 +197,10 @@ class UglifyConfig:
     def __init__(
         self,
         *,
-        names_to_uglify: Iterable[str] | None = None,
+        names_to_uglify: Collection[str] | None = None,
         shorten_private_functions: bool = False,
     ) -> None:
-        self.names_to_uglify: Iterable[str] = (
+        self.names_to_uglify: Collection[str] = (
             [] if names_to_uglify is None else names_to_uglify
         )
         self.shorten_private_functions: bool = shorten_private_functions

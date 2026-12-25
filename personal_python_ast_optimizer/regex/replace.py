@@ -1,7 +1,7 @@
 """Functions to assist with regex replacements."""
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 
 
 class RegexReplacement:
@@ -16,12 +16,6 @@ class RegexReplacement:
         self.replacement: str = replacement
         self.flags: int = flags
         self.count: int = count
-
-    def __iter__(self) -> Iterator:
-        yield self.pattern
-        yield self.replacement
-        yield self.flags
-        yield self.count
 
 
 class RegexNoMatchError(Exception):
@@ -40,12 +34,12 @@ def re_replace(
 
     unused_regex: list[str] = []
 
-    for regex, replacement, flags, count in regex_replacement:
+    for r in regex_replacement:
         source, count_replaced = re.subn(
-            regex, replacement, source, flags=flags, count=count
+            r.pattern, r.replacement, source, flags=r.flags, count=r.count
         )
         if count_replaced == 0 and raise_if_not_applied:
-            unused_regex.append(regex)
+            unused_regex.append(r.pattern)
 
     if unused_regex:
         raise RegexNoMatchError(

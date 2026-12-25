@@ -29,22 +29,20 @@ class DEF(ABC):a=1
 
     warn_source: str = "b=1"
 
-    no_warn: set = set()
-
     with patch(
         "personal_python_ast_optimizer._optimize.utils._logger.warning"
     ) as mock_logger_warning:
         config = OptimizeConfig(
             tokens_to_skip=TokensToSkipConfig(
-                assignments_to_skip=TokensToSkip({"a"}, no_warn),
-                classes_to_skip=TokensToSkip({"ABC"}, no_warn),
-                decorators_to_skip=TokensToSkip({"class_dec"}, no_warn),
-                from_imports_to_skip=TokensToSkip({("bar", "class_dec")}, no_warn),
-                functions_to_skip=TokensToSkip({"foo"}, no_warn),
-                module_imports_to_skip=TokensToSkip({"os"}, no_warn),
+                assignments_to_skip=TokensToSkip({"a"}, []),
+                classes_to_skip=TokensToSkip({"ABC"}, []),
+                decorators_to_skip=TokensToSkip({"class_dec"}, []),
+                from_imports_to_skip=TokensToSkip({("bar", "class_dec")}, []),
+                functions_to_skip=TokensToSkip({"foo"}, []),
+                module_imports_to_skip=TokensToSkip({"os"}, []),
             ),
             perf_optimizations=PerfOptimizationsConfig(
-                name_or_attr_to_fold=TokensToFold({"SOME_CONST": 1}, no_warn)
+                name_or_attr_to_fold=TokensToFold({"SOME_CONST": 1}, [])
             ),
         )
 

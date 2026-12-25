@@ -12,7 +12,7 @@ from personal_python_ast_optimizer._optimize.utils import get_name_or_full_attri
 class CallAggregator(AstVisitorBase, AstVisitorProtocol):
     """Visitor that aggregates all Calls."""
 
-    __slots__ = ("calls", "excludes")
+    __slots__ = ("_calls", "_excludes")
 
     def __init__(self, excludes: set[str]) -> None:
         self._excludes: set[str] = excludes
